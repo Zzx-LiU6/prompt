@@ -130,7 +130,3 @@ cd jhora-prompt
 │       └── divisional.js      # 分盘解读配置（10个分盘 Prompt）
 └── prompt-blocks/             # Prompt 模块组件
 ```
-
-## 📄 License
-
-MIT
