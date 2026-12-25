@@ -10,6 +10,21 @@ let currentSubtopic = null;
 let selectedQuestions = [];
 let currentTab = 'thematic';  // 'thematic' | 'divisional'
 let selectedDivisional = null;
+const thematicDrafts = { single: '', synastry: '' };
+const divisionalDrafts = new Map();
+let divisionalResultValid = false;
+let modalTrigger = null;
+
+function thematicDraftKey() {
+    return currentTopic === 'love' && currentSubtopic === 'synastry' ? 'synastry' : 'single';
+}
+
+function showThematicDraft() {
+    const key = thematicDraftKey();
+    document.getElementById('userDataInput').value = thematicDrafts[key];
+    document.getElementById('thematicDataLabel').textContent =
+        key === 'synastry' ? '粘贴双方星盘数据（可选）' : '粘贴单人星盘数据（可选）';
+}
 
 // =============================================================
 // 二、工具函数（Toast / Modal）
@@ -23,28 +38,78 @@ function showToast(msg) {
     t._timer = setTimeout(() => t.classList.remove('show'), 2800);
 }
 
-function closeModal(id) {
-    const el = document.getElementById(id);
-    if (el) el.classList.remove('open');
+function openModal(id) {
+    const modal = document.getElementById(id);
+    const previous = document.querySelector('.modal-overlay.open');
+    if (!previous) modalTrigger = document.activeElement;
+    if (previous && previous !== modal) previous.classList.remove('open');
+    document.getElementById('appContent').inert = true;
+    modal.classList.add('open');
+    modal.querySelector('.close-btn').focus();
 }
 
-document.addEventListener('DOMContentLoaded', function() {
+function closeModal(id) {
+    document.getElementById(id).classList.remove('open');
+    document.getElementById('appContent').inert = false;
+    modalTrigger?.focus();
+    modalTrigger = null;
+}
+
+function handleModalKeys(event) {
+    const modal = document.querySelector('.modal-overlay.open');
+    if (!modal) return;
+    if (event.key === 'Escape') {
+        event.preventDefault();
+        closeModal(modal.id);
+    } else if (event.key === 'Tab') {
+        const controls = [...modal.querySelectorAll('button:not(:disabled), textarea, a[href]')]
+            .filter(control => control.getClientRects().length);
+        const first = controls[0];
+        const last = controls[controls.length - 1];
+        if (event.shiftKey && document.activeElement === first) {
+            event.preventDefault();
+            last.focus();
+        } else if (!event.shiftKey && document.activeElement === last) {
+            event.preventDefault();
+            first.focus();
+        }
+    }
+}
+
+function initializeApp() {
+    // Config scripts are validated before any controls become available.
+    if (typeof SCENARIO_CONFIG === 'undefined' || !SCENARIO_CONFIG || typeof CELESTIAL_LIBRARY === 'undefined' ||
+        typeof DIVISIONAL_PROMPTS === 'undefined' || typeof renderPrompt !== 'function' ||
+        typeof renderPromptFromBlocks !== 'function' || typeof getDataTagsWithDetails !== 'function' ||
+        typeof getGlossary !== 'function' || typeof buildRoleBlock !== 'function' ||
+        typeof buildDataRequirementsBlock !== 'function' || typeof buildUserNeedsBlock !== 'function' ||
+        typeof buildAnalysisFrameworkBlock !== 'function' || typeof buildSynastryPhaseBlock !== 'function' ||
+        typeof buildOutputFormatBlock !== 'function' || typeof buildDataPlaceholderBlock !== 'function') {
+        return false;
+    }
+
     document.querySelectorAll('.modal-overlay').forEach(el => {
-        el.addEventListener('click', function(e) {
-            if (e.target === this) this.classList.remove('open');
+        el.addEventListener('click', event => {
+            if (event.target === el) closeModal(el.id);
         });
     });
+    document.addEventListener('keydown', handleModalKeys);
+    document.getElementById('userDataInput').addEventListener('input', event => {
+        thematicDrafts[thematicDraftKey()] = event.target.value;
+    });
+    document.getElementById('divisionalDataInput').addEventListener('input', event => {
+        divisionalDrafts.set(selectedDivisional, event.target.value);
+        invalidateDivisionalResult('输入已修改，请重新生成后再复制。');
+    });
 
-    // 初始化主题
     selectTopic('love');
-    // 更新历史角标
     updatePromptHistoryBadge();
     renderDivisionalCards();
-});
+    return true;
+}
 
 function openTutorialModal() {
-    const el = document.getElementById('tutorialModal');
-    if (el) el.classList.add('open');
+    openModal('tutorialModal');
 }
 
 function openAI(platform) {
@@ -63,7 +128,8 @@ function openAI(platform) {
 function toggleGlossary() {
     const el = document.getElementById('glossaryContent');
     if (el) {
-        el.style.display = el.style.display === 'none' ? 'block' : 'none';
+        el.hidden = !el.hidden;
+        document.getElementById('glossaryToggle').setAttribute('aria-expanded', String(!el.hidden));
     }
 }
 
@@ -75,7 +141,11 @@ function switchTab(tab) {
     document.querySelectorAll('.tab-content').forEach(el => el.classList.remove('active'));
     document.querySelectorAll('.tab-btn').forEach(el => el.classList.remove('active'));
     document.getElementById(`tab${tab.charAt(0).toUpperCase() + tab.slice(1)}`).classList.add('active');
-    document.querySelector(`.tab-btn[data-tab="${tab}"]`).classList.add('active');
+    document.querySelectorAll('.tab-btn').forEach(button => {
+        const active = button.dataset.tab === tab;
+        button.classList.toggle('active', active);
+        button.setAttribute('aria-pressed', String(active));
+    });
 }
 
 // =============================================================
@@ -88,19 +158,20 @@ function selectTopic(topicKey) {
     selectedQuestions = [];
 
     document.querySelectorAll('.topic-card').forEach(card => {
-        card.classList.toggle('active', card.dataset.topic === topicKey);
+        const active = card.dataset.topic === topicKey;
+        card.classList.toggle('active', active);
+        card.setAttribute('aria-pressed', String(active));
     });
 
     const step2 = document.getElementById('step2');
     if (step2) step2.style.display = 'block';
 
     const step3 = document.getElementById('step3');
-    const stepDataInput = document.getElementById('stepDataInput');
     const step4 = document.getElementById('step4');
     if (step3) step3.style.display = 'none';
-    if (stepDataInput) stepDataInput.style.display = 'none';
     if (step4) step4.style.display = 'none';
 
+    showThematicDraft();
     renderSubtopics(topicKey);
 }
 
@@ -122,11 +193,11 @@ function renderSubtopics(topicKey) {
     const subtopics = config.subtopics;
     for (const [key, sub] of Object.entries(subtopics)) {
         html += `
-            <div class="subtopic-card" data-subtopic="${key}" onclick="selectSubtopic('${key}')">
-                <div class="icon">${sub.icon || '📌'}</div>
-                <div class="name">${sub.name}</div>
-                <div class="desc">${sub.desc || ''}</div>
-            </div>
+            <button type="button" class="subtopic-card" data-subtopic="${key}" aria-pressed="false" onclick="selectSubtopic('${key}')">
+                <span class="icon">${sub.icon || '📌'}</span>
+                <span class="name">${sub.name}</span>
+                <span class="desc">${sub.desc || ''}</span>
+            </button>
         `;
     }
     grid.innerHTML = html;
@@ -137,16 +208,17 @@ function selectSubtopic(subKey) {
     selectedQuestions = [];
 
     document.querySelectorAll('.subtopic-card').forEach(card => {
-        card.classList.toggle('active', card.dataset.subtopic === subKey);
+        const active = card.dataset.subtopic === subKey;
+        card.classList.toggle('active', active);
+        card.setAttribute('aria-pressed', String(active));
     });
 
     const step3 = document.getElementById('step3');
     const step4 = document.getElementById('step4');
-    const stepDataInput = document.getElementById('stepDataInput');
 
     if (step3) step3.style.display = 'block';
     if (step4) step4.style.display = 'none';
-    if (stepDataInput) stepDataInput.style.display = 'none';  // 先隐藏，等用户勾选问题后再显示
+    showThematicDraft();
 
     renderQuestions();
 }
@@ -190,84 +262,68 @@ function renderDivisionalCards() {
     let html = '';
     for (const [key, data] of Object.entries(DIVISIONAL_PROMPTS)) {
         html += `
-            <div class="divisional-card" data-key="${key}" onclick="selectDivisional('${key}')">
-                <div class="icon">${data.icon}</div>
-                <div class="name">${data.name}</div>
-                <div class="desc">${data.desc}</div>
-                <div class="badge">${data.enabled ? data.enabled.join(' · ') : '需数据'}</div>
-            </div>
+            <button type="button" class="divisional-card" data-key="${key}" aria-pressed="false" onclick="selectDivisional('${key}')">
+                <span class="icon">${data.icon}</span>
+                <span class="name">${data.name}</span>
+                <span class="desc">${data.desc}</span>
+                <span class="badge">${data.enabled ? data.enabled.join(' · ') : '需数据'}</span>
+            </button>
         `;
     }
     grid.innerHTML = html;
 }
 
 function selectDivisional(key) {
-    const data = DIVISIONAL_PROMPTS[key];
-    if (!data) return;
-
+    if (!DIVISIONAL_PROMPTS[key] || key === selectedDivisional) return;
     selectedDivisional = key;
 
-    // 高亮卡片
-    document.querySelectorAll('.divisional-card').forEach(el => el.classList.remove('active'));
-    document.querySelector(`.divisional-card[data-key="${key}"]`).classList.add('active');
+    document.querySelectorAll('.divisional-card').forEach(card => {
+        const active = card.dataset.key === key;
+        card.classList.toggle('active', active);
+        card.setAttribute('aria-pressed', String(active));
+    });
 
-    const userData = document.getElementById('divisionalDataInput').value.trim();
-    let prompt = data.prompt;
-
-    console.log('🔍 用户数据长度:', userData.length);
-
-    // 检查 prompt 中是否已有 【星盘数据】 标记
-    if (!prompt.includes('【星盘数据】')) {
-        // 如果没有，在末尾追加
-        prompt = prompt + '\n\n【星盘数据】\n（请在此处粘贴您的标准化星盘文本）';
-        console.log('ℹ️ 已自动追加 【星盘数据】 占位符');
-    }
-
-    if (userData) {
-        // 替换占位符
-        const marker = '【星盘数据】';
-        const idx = prompt.indexOf(marker);
-        if (idx !== -1) {
-            const start = idx + marker.length;
-            let end = prompt.indexOf('【', start);
-            if (end === -1) {
-                end = prompt.length;
-            }
-            prompt = prompt.substring(0, idx) + marker + '\n' + userData + '\n\n' + prompt.substring(end);
-            console.log('✅ 已替换星盘数据');
-        }
-    } else {
-        console.log('ℹ️ 没有可用的星盘数据');
-    }
-
-    document.getElementById('divisionalPromptOutput').value = prompt;
-    document.getElementById('divisionalResult').style.display = 'block';
+    const input = document.getElementById('divisionalDataInput');
+    input.disabled = false;
+    input.value = divisionalDrafts.get(key) ?? '';
+    document.getElementById('generateDivisionalButton').disabled = false;
+    invalidateDivisionalResult('点击「生成 Prompt」查看当前分盘的结果。');
 }
 
-// =============================================================
-// 生成分盘 Prompt（供“生成 Prompt”按钮调用）
-// =============================================================
+function invalidateDivisionalResult(message) {
+    divisionalResultValid = false;
+    document.getElementById('copyDivisionalButton').disabled = true;
+    document.getElementById('divisionalPromptOutput').value = '';
+    document.getElementById('divisionalResult').style.display = 'none';
+    document.getElementById('divisionalStatus').textContent = message;
+}
+
 function generateDivisionalPrompt() {
-    if (!selectedDivisional) {
-        showToast('⚠️ 请先选择一个分盘');
+    if (!selectedDivisional) return;
+
+    invalidateDivisionalResult('');
+    try {
+        const template = DIVISIONAL_PROMPTS[selectedDivisional]?.prompt;
+        if (typeof template !== 'string' || !template.trim()) {
+            throw new Error('Missing divisional prompt template');
+        }
+        const userData = document.getElementById('divisionalDataInput').value;
+        const dataText = userData || '（请在此处粘贴您的标准化星盘文本）';
+        document.getElementById('divisionalPromptOutput').value =
+            template + '\n\n【星盘数据】\n' + dataText + (userData ? '\n\n' : '');
+        document.getElementById('divisionalResult').style.display = 'block';
+        document.getElementById('copyDivisionalButton').disabled = false;
+        divisionalResultValid = true;
+    } catch {
+        invalidateDivisionalResult('⚠️ 无法生成当前分盘 Prompt，请重试。若问题持续，请重新加载页面。');
         return;
     }
-    // 重新执行选择，刷新显示（会读取最新的输入框数据）
-    selectDivisional(selectedDivisional);
     showToast('✅ Prompt 已更新');
 }
 
 function copyDivisionalPrompt() {
-    const text = document.getElementById('divisionalPromptOutput').value;
-    if (!text) { showToast('⚠️ 没有内容可复制'); return; }
-    navigator.clipboard.writeText(text).then(() => {
-        showToast('📝 Prompt 已复制');
-    }).catch(() => {
-        const ta = document.getElementById('divisionalPromptOutput');
-        ta.select();
-        document.execCommand('copy');
-        showToast('📝 Prompt 已复制');
-    });
+    if (!divisionalResultValid) return;
+    copyFromTextarea('divisionalPromptOutput');
 }
 
 function updateSelection() {
@@ -278,18 +334,7 @@ function updateSelection() {
 
     updatePlanPreview();
 
-    const step4 = document.getElementById('step4');
-    const stepDataInput = document.getElementById('stepDataInput');
-
-    if (step4) {
-        if (selectedQuestions.length > 0) {
-            step4.style.display = 'block';
-            if (stepDataInput) stepDataInput.style.display = 'block';  // 方案出现后再显示输入框
-        } else {
-            step4.style.display = 'none';
-            if (stepDataInput) stepDataInput.style.display = 'none';
-        }
-    }
+    document.getElementById('step4').style.display = selectedQuestions.length ? 'block' : 'none';
 }
 
 function selectAllQuestions() {
@@ -319,28 +364,22 @@ function updatePlanPreview() {
 
     const details = getDataTagsWithDetails(currentTopic, currentSubtopic);
 
-    let tagsHtml = '';
-    
-    // 必选标签：点击显示 desc
-    if (details.required.length > 0) {
-        tagsHtml = details.required.map(item => {
-            const descText = item.desc || '基础必选数据';
-            return `<span class="tag-required clickable" onclick="showToast('📌 ${item.label}：${descText}')">✅ ${item.label}</span>`;
-        }).join(' ');
+    const tags = document.getElementById('planDataTags');
+    tags.replaceChildren();
+    for (const [items, required] of [[details.required, true], [details.optional, false]]) {
+        for (const item of items) {
+            const button = document.createElement('button');
+            button.type = 'button';
+            button.className = required ? 'tag-required clickable' : 'tag-optional clickable';
+            button.textContent = (required ? '✅ ' : '➕ ') + item.label;
+            const description = [item.desc, required ? '' : item.benefit].filter(Boolean).join('。');
+            button.addEventListener('click', () => showToast(item.label + '：' + description));
+            tags.append(button);
+        }
     }
+    if (!tags.childElementCount) tags.textContent = '基础数据已包含';
 
-    // 可选标签：点击显示 benefit，没有则显示 desc
-    if (details.optional.length > 0) {
-        tagsHtml += ' ';
-        tagsHtml += details.optional.map(item => {
-            const msg = item.benefit || item.desc || '可选数据，建议提供';
-            return `<span class="tag-optional clickable" onclick="showToast('🔹 ${item.label}：${msg}')">➕ ${item.label}</span>`;
-        }).join(' ');
-    }
-    
-    document.getElementById('planDataTags').innerHTML = tagsHtml || '<span style="color:#5a6373;">基础数据已包含</span>';
-
-    document.getElementById('planDataExplain').textContent = sub.dataExplain || '💡 请根据清单准备数据。';
+    document.getElementById('planDataExplain').textContent = details.explanation || '💡 请根据清单准备数据。';
 
     const questions = sub.questions.filter(q => selectedQuestions.includes(q.id));
     if (questions.length === 0) {
@@ -368,179 +407,208 @@ function generatePrompt() {
     const sub = config.subtopics[currentSubtopic];
     if (!sub) { showToast('⚠️ 请选择子场景'); return; }
 
-    let prompt = renderPrompt(currentTopic, currentSubtopic, selectedQuestions);
+    const userData = document.getElementById('userDataInput').value;
+    const prompt = renderPrompt(currentTopic, currentSubtopic, selectedQuestions, userData);
     if (!prompt) {
         showToast('⚠️ 生成失败，请重试');
         return;
     }
 
-    // ===== 替换星盘数据（从用户输入框读取） =====
-    const userDataInput = document.getElementById('userDataInput');
-    let userData = '';
-
-    if (userDataInput) {
-        userData = userDataInput.value.trim();
-    }
-
-    if (userData) {
-        // 替换整个【星盘数据】区域
-        const dataSectionRegex = /【星盘数据】\n[^【]*/;
-        const newDataSection = `【星盘数据】\n${userData}\n`;
-        prompt = prompt.replace(dataSectionRegex, newDataSection);
-        console.log('✅ 已替换星盘数据，长度:', userData.length);
-    } else {
-        console.log('ℹ️ 没有可用的星盘数据');
-    }
-
-    document.getElementById('resultPrompt').value = prompt;
-    document.getElementById('resultSub').textContent =
-        `主题：${config.name} ｜ 场景：${sub.name} ｜ 已选 ${selectedQuestions.length} 个问题`;
-
-    // ===== 保存历史记录 =====
-    const questionLabels = selectedQuestions.map(id => {
-        const q = sub.questions.find(q => q.id === id);
-        return q ? q.label : id;
-    });
-    savePromptHistory(prompt, config.name, sub.name, questionLabels);
-
-    // 术语表
-    const glossary = getGlossary(currentTopic, currentSubtopic);
-    const inner = document.getElementById('glossaryInner');
-    if (glossary.length > 0) {
-        inner.innerHTML = glossary.map(item =>
-            `<div class="glossary-item"><span class="term">${item.term}</span><span class="def">${item.def}</span></div>`
-        ).join('');
-    } else {
-        inner.innerHTML = '<div style="color:#5a6373;font-size:13px;">暂无术语解释</div>';
-    }
-    document.getElementById('glossaryContent').style.display = 'none';
-
-    document.getElementById('promptResultModal').classList.add('open');
-    showToast('✅ 专属提问话术已生成');
+    const record = {
+        content: prompt,
+        topic: config.name,
+        subtopic: sub.name,
+        questions: sub.questions.filter(q => selectedQuestions.includes(q.id)).map(q => q.label),
+        glossary: getGlossary(currentTopic, currentSubtopic)
+    };
+    showPromptResult(record);
+    showToast(savePromptHistory(record)
+        ? '✅ 专属提问话术已生成'
+        : '⚠️ 话术已生成，但历史记录保存失败。你仍可复制结果。');
 }
 
-// =============================================================
+function showPromptResult(record) {
+    document.getElementById('resultPrompt').value = record.content;
+    document.getElementById('resultSub').textContent =
+        `主题：${record.topic} ｜ 场景：${record.subtopic} ｜ 已选 ${record.questions.length} 个问题`;
+
+    const glossary = document.getElementById('glossaryInner');
+    glossary.replaceChildren();
+    if (Array.isArray(record.glossary)) {
+        for (const { term, def } of record.glossary) {
+            const item = textElement('div', 'glossary-item', '');
+            item.append(textElement('span', 'term', term), textElement('span', 'def', def));
+            glossary.append(item);
+        }
+        if (!glossary.childElementCount) glossary.textContent = '暂无术语解释';
+    }
+    const toggle = document.getElementById('glossaryToggle');
+    toggle.hidden = !Array.isArray(record.glossary);
+    toggle.setAttribute('aria-expanded', 'false');
+    document.getElementById('glossaryContent').hidden = true;
+    openModal('promptResultModal');
+}
+
 // 六、复制 Prompt
 // =============================================================
 function copyPrompt() {
-    const text = document.getElementById('resultPrompt').value;
-    if (!text) { showToast('⚠️ 没有内容可复制'); return; }
-
-    if (navigator.clipboard && navigator.clipboard.writeText) {
-        navigator.clipboard.writeText(text).then(() => {
-            showToast('📝 Prompt 已复制，请前往 AI 粘贴使用');
-        }).catch(() => {
-            fallbackCopy(text);
-        });
-    } else {
-        fallbackCopy(text);
-    }
+    copyFromTextarea('resultPrompt');
 }
 
-function fallbackCopy(text) {
-    const ta = document.getElementById('resultPrompt');
-    ta.select();
-    try {
-        document.execCommand('copy');
-        showToast('📝 Prompt 已复制');
-    } catch (e) {
-        showToast('⚠️ 复制失败，请手动选择复制');
-    }
-}
-
-// =============================================================
-// 七、Prompt 历史记录
-// =============================================================
-
-function getPromptHistory() {
-    try {
-        const data = localStorage.getItem('promptHistory');
-        return data ? JSON.parse(data) : [];
-    } catch { return []; }
-}
-
-function savePromptHistory(content, topic, subtopic, questions) {
-    if (!content || content.trim().length < 10) return;
-    const history = getPromptHistory();
-    const entry = {
-        id: Date.now(),
-        time: new Date().toLocaleString('zh-CN', { hour12: false }),
-        topic: topic || '未知主题',
-        subtopic: subtopic || '未知场景',
-        questions: questions || [],
-        content: content,
-        preview: content.replace(/\n/g, ' ').slice(0, 80) + (content.length > 80 ? '…' : '')
-    };
-    // 去重：如果内容完全一样就不重复保存
-    const exists = history.some(h => h.content === content);
-    if (exists) return;
-    history.unshift(entry);
-    while (history.length > 50) history.pop();
-    localStorage.setItem('promptHistory', JSON.stringify(history));
-    updatePromptHistoryBadge();
-}
-
-function updatePromptHistoryBadge() {
-    const history = getPromptHistory();
-    const badge = document.getElementById('promptHistoryBadge');
-    if (badge) {
-        badge.textContent = history.length > 0 ? `(${history.length})` : '';
-    }
-}
-
-function openPromptHistoryModal() {
-    const history = getPromptHistory();
-    const list = document.getElementById('promptHistoryList');
-    if (!list) return;
-
-    if (history.length === 0) {
-        list.innerHTML = `<div class="history-empty">暂无历史记录<br><span style="font-size:12px;color:#4a5363;">生成 Prompt 后会自动保存</span></div>`;
-        document.getElementById('promptHistoryModal').classList.add('open');
+async function copyFromTextarea(id) {
+    const textarea = document.getElementById(id);
+    const value = textarea.value;
+    if (!value) {
+        showToast('⚠️ 没有内容可复制');
         return;
     }
 
-    let html = '';
-    history.forEach((item) => {
-        const questionsStr = item.questions.length > 0 ? item.questions.join('、') : '无具体问题';
-        html += `
-            <div class="history-item" onclick="loadPromptHistory(${item.id})">
-                <span class="del" onclick="event.stopPropagation();deletePromptHistory(${item.id})">✕</span>
-                <div class="time">${item.time}</div>
-                <div style="font-size:12px;color:#7a8392;margin-bottom:2px;">${item.topic} → ${item.subtopic} ｜ 问题：${questionsStr}</div>
-                <div class="preview">${item.preview}</div>
-            </div>
-        `;
-    });
-    list.innerHTML = html;
-    document.getElementById('promptHistoryModal').classList.add('open');
+    try {
+        if (navigator.clipboard?.writeText) {
+            await navigator.clipboard.writeText(value);
+            showToast('📝 Prompt 已复制');
+            return;
+        }
+    } catch {
+        // Try the selection-based copy below.
+    }
+
+    // An asynchronous clipboard rejection may arrive after the draft changed.
+    if (textarea.value !== value || !textarea.getClientRects().length ||
+        (id === 'divisionalPromptOutput' && !divisionalResultValid)) return;
+
+    textarea.focus();
+    textarea.select();
+    let copied = false;
+    try {
+        copied = document.execCommand('copy');
+    } catch {
+        // Leave the text selected for manual copy.
+    }
+    showToast(copied ? '📝 Prompt 已复制' : '⚠️ 复制失败，请手动复制已选中的文本');
 }
 
-function loadPromptHistory(id) {
-    const history = getPromptHistory();
-    const entry = history.find(h => h.id === id);
-    if (entry) {
-        document.getElementById('resultPrompt').value = entry.content;
-        closeModal('promptHistoryModal');
-        showToast('✅ 已恢复历史 Prompt，可直接复制');
-        // 打开结果弹窗方便复制
-        document.getElementById('promptResultModal').classList.add('open');
+// 七、Prompt 历史记录
+// =============================================================
+
+const HISTORY_KEY = 'promptHistory';
+const HISTORY_LIMIT = 50;
+
+function isHistoryRecord(item) {
+    return item && Number.isSafeInteger(item.id) &&
+        ['time', 'topic', 'subtopic', 'content', 'preview'].every(key => typeof item[key] === 'string') &&
+        Array.isArray(item.questions) && item.questions.every(question => typeof question === 'string');
+}
+
+function readPromptHistory() {
+    try {
+        const raw = localStorage.getItem(HISTORY_KEY);
+        const history = raw === null ? [] : JSON.parse(raw);
+        if (!Array.isArray(history) || !history.every(isHistoryRecord)) return null;
+        return history;
+    } catch {
+        return null;
     }
 }
 
-function deletePromptHistory(id) {
-    let history = getPromptHistory();
-    history = history.filter(h => h.id !== id);
-    localStorage.setItem('promptHistory', JSON.stringify(history));
+function writePromptHistory(history) {
+    try {
+        localStorage.setItem(HISTORY_KEY, JSON.stringify(history));
+        return true;
+    } catch {
+        return false;
+    }
+}
+
+function savePromptHistory(record) {
+    const history = readPromptHistory();
+    if (history === null) return false;
+    if (history.some(item => item.content === record.content)) return true;
+
+    let id = Date.now();
+    while (history.some(item => item.id === id)) id++;
+    const entry = {
+        ...record,
+        id,
+        time: new Date().toLocaleString('zh-CN', { hour12: false }),
+        preview: record.content.replace(/\n/g, ' ').slice(0, 80) + (record.content.length > 80 ? '…' : '')
+    };
+    if (!writePromptHistory([entry, ...history].slice(0, HISTORY_LIMIT))) return false;
+    updatePromptHistoryBadge();
+    return true;
+}
+
+function updatePromptHistoryBadge() {
+    const history = readPromptHistory();
+    document.getElementById('promptHistoryBadge').textContent = history?.length ? `(${history.length})` : '';
+}
+
+function textElement(tag, className, value) {
+    const element = document.createElement(tag);
+    if (className) element.className = className;
+    element.textContent = value;
+    return element;
+}
+
+function openPromptHistoryModal() {
+    const history = readPromptHistory();
+    const list = document.getElementById('promptHistoryList');
+    list.replaceChildren();
+    if (history === null) {
+        list.append(textElement('p', 'history-empty', '无法读取历史记录。原记录未被覆盖，可继续生成和复制。'));
+    } else if (history.length === 0) {
+        list.append(textElement('p', 'history-empty', '暂无历史记录。生成主题 Prompt 后会自动保存。'));
+    } else {
+        for (const item of history) {
+            const row = textElement('div', 'history-item', '');
+            const open = textElement('button', 'history-open', '');
+            open.type = 'button';
+            open.append(
+                textElement('span', 'time', item.time),
+                textElement('span', 'history-summary', `${item.topic} → ${item.subtopic} ｜ 问题：${item.questions.join('、') || '无具体问题'}`),
+                textElement('span', 'preview', item.preview)
+            );
+            open.addEventListener('click', () => loadPromptHistory(item));
+            const remove = textElement('button', 'del', '✕');
+            remove.type = 'button';
+            remove.setAttribute('aria-label', `删除历史记录：${item.topic}，${item.subtopic}`);
+            remove.addEventListener('click', () => deletePromptHistory(item));
+            row.append(open, remove);
+            list.append(row);
+        }
+    }
+    openModal('promptHistoryModal');
+}
+
+function loadPromptHistory(entry) {
+    const glossary = Array.isArray(entry.glossary) && entry.glossary.every(item =>
+        item && typeof item.term === 'string' && typeof item.def === 'string')
+        ? entry.glossary : null;
+    showPromptResult({ ...entry, glossary });
+    showToast('✅ 已恢复历史 Prompt，可直接复制');
+}
+
+function deletePromptHistory(entry) {
+    const history = readPromptHistory();
+    if (!history || !writePromptHistory(history.filter(item =>
+        item.id !== entry.id || item.content !== entry.content || item.time !== entry.time))) {
+        showToast('⚠️ 无法删除历史记录');
+        return;
+    }
     updatePromptHistoryBadge();
     openPromptHistoryModal();
     showToast('🗑 已删除');
 }
 
 function clearAllPromptHistory() {
-    if (confirm('确定要清空所有 Prompt 历史记录吗？')) {
-        localStorage.removeItem('promptHistory');
-        updatePromptHistoryBadge();
-        openPromptHistoryModal();
-        showToast('🗑 已清空全部历史');
+    if (!confirm('确定要清空所有 Prompt 历史记录吗？')) return;
+    try {
+        localStorage.removeItem(HISTORY_KEY);
+    } catch {
+        showToast('⚠️ 无法清空历史记录');
+        return;
     }
+    updatePromptHistoryBadge();
+    openPromptHistoryModal();
+    showToast('🗑 已清空全部历史');
 }

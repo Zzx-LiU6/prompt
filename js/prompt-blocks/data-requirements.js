@@ -1,39 +1,17 @@
-// js/prompt-blocks/data-requirements.js
-
+// Build the same required/optional checklist shown in the scenario preview.
 function buildDataRequirementsBlock(topicKey, scenarioKey) {
-    const topic = SCENARIO_CONFIG[topicKey];
-    const scenario = topic.subtopics[scenarioKey];
-
-    const enabledKeys = scenario.enabled || [];
-    const optionalKeys = (scenario.optional || []).map(item =>
-        typeof item === 'string' ? item : item.key
-    );
-
-    let text = `【数据要求】\n`;
-
-    if (enabledKeys.length > 0) {
-        text += '请确保星盘数据包含以下**必选**内容：\n';
-        enabledKeys.forEach(key => {
-            const star = CELESTIAL_LIBRARY[key];
-            const label = star ? `${key}（${star.desc}）` : key;
-            text += `- ${label}\n`;
-        });
+    const { required, optional, explanation } = getDataTagsWithDetails(topicKey, scenarioKey);
+    let text = '【数据要求】\n';
+    for (const [heading, items] of [['必选数据', required], ['可选数据', optional]]) {
+        if (!items.length) continue;
+        text += heading + '：\n';
+        for (const { label, desc, benefit } of items) {
+            text += '- ' + label + (desc ? '（' + desc + '）' : '') + (benefit ? ' — ' + benefit : '') + '\n';
+        }
     }
-
-    if (optionalKeys.length > 0) {
-        text += '\n如数据完整，建议同时提供以下**可选**内容（可提升分析深度）：\n';
-        optionalKeys.forEach(key => {
-            const star = CELESTIAL_LIBRARY[key];
-            let benefit = '';
-            (scenario.optional || []).forEach(item => {
-                if (typeof item === 'object' && item.key === key) {
-                    benefit = item.benefit || '';
-                }
-            });
-            const label = star ? `${key}（${star.desc}）` : key;
-            text += benefit ? `- ${label} — ${benefit}\n` : `- ${label}\n`;
-        });
-    }
-    text += '\n';
+    if (explanation) text += '场景资料说明：' + explanation + '\n';
+    text += '- 缺少必选数据时，说明缺少哪些资料、哪些分析无法可靠完成，仅分析有充分依据的部分。\n';
+    text += '- 缺少可选数据时可继续分析，并说明受影响的结论及局限。\n';
+    text += '- 只使用用户实际提供的星盘信息，不得自行编造、推算或补全缺失数据。数据不足规则优先于全局扫描、评分及完整输出等要求。\n\n';
     return text;
 }

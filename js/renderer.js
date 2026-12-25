@@ -28,10 +28,10 @@ function generateDataTags(scenario) {
 // =============================================================
 function getDataTagsWithDetails(topicKey, scenarioKey) {
     const topic = SCENARIO_CONFIG[topicKey];
-    if (!topic) return { required: [], optional: [] };
+    if (!topic) return { required: [], optional: [], explanation: '' };
 
     const scenario = topic.subtopics[scenarioKey];
-    if (!scenario) return { required: [], optional: [] };
+    if (!scenario) return { required: [], optional: [], explanation: '' };
 
     const required = [];
     const optional = [];
@@ -73,7 +73,7 @@ function getDataTagsWithDetails(topicKey, scenarioKey) {
         }
     });
 
-    return { required, optional };
+    return { required, optional, explanation: scenario.dataExplain?.trim() || '' };
 }
 
 // =============================================================
@@ -139,10 +139,10 @@ function getSubtopicName(topicKey, scenarioKey) {
 // 注意：renderPrompt 的核心逻辑已拆分到 js/prompt-blocks/
 // 这里只做转发，保持 app.js 的调用不变
 
-function renderPrompt(topicKey, scenarioKey, selectedQuestionIds) {
+function renderPrompt(topicKey, scenarioKey, selectedQuestionIds, userData = '') {
     // 检查是否加载了 prompt-blocks
     if (typeof renderPromptFromBlocks === 'function') {
-        return renderPromptFromBlocks(topicKey, scenarioKey, selectedQuestionIds);
+        return renderPromptFromBlocks(topicKey, scenarioKey, selectedQuestionIds, userData);
     }
 
     // 降级：如果 prompt-blocks 未加载，用原来的逻辑
@@ -170,6 +170,6 @@ function renderPrompt(topicKey, scenarioKey, selectedQuestionIds) {
         const instruction = scenario.answerMap[q.id] || '请基于星盘数据给出专业判断。';
         prompt += `${index + 1}. 问题「${q.label}」：${instruction}\n`;
     });
-    prompt += '\n【星盘数据】\n（请在此处粘贴您的标准化星盘文本）\n';
+    prompt += '\n【星盘数据】\n' + (userData || '（请在此处粘贴您的标准化星盘文本）') + '\n';
     return prompt;
 }

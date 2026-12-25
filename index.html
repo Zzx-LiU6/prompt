@@ -92,7 +92,9 @@
     </style>
 </head>
 <body>
-    <div class="container">
+    <p id="startupError" class="startup-error" role="alert" hidden>页面所需的脚本或配置加载失败。请重新加载页面后再试。</p>
+    <noscript><p class="startup-error">请启用 JavaScript 后重新加载页面。</p></noscript>
+    <div class="container" id="appContent" inert>
 
         <!-- ===== 顶部导航 ===== -->
         <header class="header">
@@ -106,8 +108,8 @@
 
         <!-- ===== Tab 切换 ===== -->
         <div class="tab-bar">
-            <button class="tab-btn active" data-tab="thematic" onclick="switchTab('thematic')">📋 按主题提问</button>
-            <button class="tab-btn" data-tab="divisional" onclick="switchTab('divisional')">📊 按分盘解读</button>
+            <button class="tab-btn active" data-tab="thematic" aria-pressed="true" onclick="switchTab('thematic')">📋 按主题提问</button>
+            <button class="tab-btn" data-tab="divisional" aria-pressed="false" onclick="switchTab('divisional')">📊 按分盘解读</button>
         </div>
 
         <!-- ============================================================ -->
@@ -119,36 +121,36 @@
             <div class="step-section" id="step1">
                 <div class="step-label">❶ 你想问什么？</div>
                 <div class="topic-grid" id="topicGrid">
-                    <div class="topic-card active" data-topic="love" onclick="selectTopic('love')">
-                        <div class="icon">❤️</div>
-                        <div class="name">感情婚姻</div>
-                        <div class="desc">脱单 / 恋爱 / 婚姻 / 复合</div>
-                    </div>
-                    <div class="topic-card" data-topic="career" onclick="selectTopic('career')">
-                        <div class="icon">💼</div>
-                        <div class="name">事业发展</div>
-                        <div class="desc">求职 / 晋升 / 创业 / 转行</div>
-                    </div>
-                    <div class="topic-card" data-topic="wealth" onclick="selectTopic('wealth')">
-                        <div class="icon">💰</div>
-                        <div class="name">财富运势</div>
-                        <div class="desc">收入 / 投资 / 债务 / 储蓄</div>
-                    </div>
-                    <div class="topic-card" data-topic="health" onclick="selectTopic('health')">
-                        <div class="icon">🧘</div>
-                        <div class="name">身心健康</div>
-                        <div class="desc">体质 / 手术 / 情绪 / 孕期</div>
-                    </div>
-                    <div class="topic-card" data-topic="study" onclick="selectTopic('study')">
-                        <div class="icon">📚</div>
-                        <div class="name">学业教育</div>
-                        <div class="desc">考试 / 择校 / 学术潜力</div>
-                    </div>
-                    <div class="topic-card" data-topic="dasha" onclick="selectTopic('dasha')">
-                        <div class="icon">🌊</div>
-                        <div class="name">大运流年</div>
-                        <div class="desc">当前运势 / 未来节点 / 人生周期</div>
-                    </div>
+                    <button type="button" class="topic-card active" data-topic="love" onclick="selectTopic('love')">
+                        <span class="icon">❤️</span>
+                        <span class="name">感情婚姻</span>
+                        <span class="desc">脱单 / 恋爱 / 婚姻 / 复合</span>
+                    </button>
+                    <button type="button" class="topic-card" data-topic="career" onclick="selectTopic('career')">
+                        <span class="icon">💼</span>
+                        <span class="name">事业发展</span>
+                        <span class="desc">求职 / 晋升 / 创业 / 转行</span>
+                    </button>
+                    <button type="button" class="topic-card" data-topic="wealth" onclick="selectTopic('wealth')">
+                        <span class="icon">💰</span>
+                        <span class="name">财富运势</span>
+                        <span class="desc">收入 / 投资 / 债务 / 储蓄</span>
+                    </button>
+                    <button type="button" class="topic-card" data-topic="health" onclick="selectTopic('health')">
+                        <span class="icon">🧘</span>
+                        <span class="name">身心健康</span>
+                        <span class="desc">体质 / 手术 / 情绪 / 孕期</span>
+                    </button>
+                    <button type="button" class="topic-card" data-topic="study" onclick="selectTopic('study')">
+                        <span class="icon">📚</span>
+                        <span class="name">学业教育</span>
+                        <span class="desc">考试 / 择校 / 学术潜力</span>
+                    </button>
+                    <button type="button" class="topic-card" data-topic="dasha" onclick="selectTopic('dasha')">
+                        <span class="icon">🌊</span>
+                        <span class="name">大运流年</span>
+                        <span class="desc">当前运势 / 未来节点 / 人生周期</span>
+                    </button>
                 </div>
             </div>
 
@@ -191,16 +193,17 @@
             </div>
 
             <!-- 第五步：粘贴星盘数据 -->
-            <div class="step-section" id="stepDataInput" style="display:none;">
-                <div class="step-label">📋 粘贴星盘数据</div>
+            <div class="step-section" id="stepDataInput">
+                <label class="step-label input-label" id="thematicDataLabel" for="userDataInput">粘贴单人星盘数据（可选）</label>
                 <div style="background:#0a0f16;border:1px solid #26303e;border-radius:12px;padding:12px 16px;">
-                    <textarea id="userDataInput" placeholder="从 JHora 清洗工具复制数据粘贴到这里…" style="width:100%;min-height:150px;background:transparent;border:none;color:#e0dccc;font-size:12px;font-family:monospace;padding:0;resize:vertical;outline:none;"></textarea>
+                    <textarea id="userDataInput" placeholder="从 JHora 清洗工具复制数据粘贴到这里…" style="width:100%;min-height:150px;background:transparent;border:none;color:#e0dccc;font-size:12px;font-family:monospace;padding:0;resize:vertical;"></textarea>
                 </div>
                 <div style="font-size:12px;color:#5a6373;margin-top:6px;">💡 从清洗工具复制星盘数据粘贴到这里，生成 Prompt 时会自动填入【星盘数据】区域</div>
             </div>
 
             <!-- 生成按钮 -->
             <div style="text-align:center;margin-top:16px;">
+                <p class="data-explain history-notice">生成的主题 Prompt（含粘贴的星盘原文）将自动保存在当前浏览器的历史记录中，可随时删除。</p>
                 <button class="btn btn-primary" onclick="generatePrompt()" style="padding:10px 40px;font-size:16px;">🚀 生成专属提问话术</button>
             </div>
 
@@ -221,23 +224,25 @@
 
             <!-- 数据输入框 -->
             <div class="step-section">
-                <div class="step-label">📋 粘贴星盘数据（可选）</div>
+                <label class="step-label input-label" for="divisionalDataInput">📋 粘贴当前分盘数据（可选）</label>
                 <div style="background:#0a0f16;border:1px solid #26303e;border-radius:12px;padding:12px 16px;">
-                    <textarea id="divisionalDataInput" placeholder="从 JHora 清洗工具复制数据粘贴到这里…" style="width:100%;min-height:120px;background:transparent;border:none;color:#e0dccc;font-size:12px;font-family:monospace;padding:0;resize:vertical;outline:none;"></textarea>
+                    <textarea id="divisionalDataInput" disabled placeholder="从 JHora 清洗工具复制数据粘贴到这里…" style="width:100%;min-height:120px;background:transparent;border:none;color:#e0dccc;font-size:12px;font-family:monospace;padding:0;resize:vertical;"></textarea>
                 </div>
                 <div style="font-size:12px;color:#5a6373;margin-top:6px;">💡 粘贴后点击「生成 Prompt」，【星盘数据】区域会自动填入</div>
                 <div style="margin-top:10px;">
-                    <button class="btn btn-primary" onclick="generateDivisionalPrompt()" style="padding:8px 30px;">🚀 生成 Prompt</button>
+                    <button class="btn btn-primary" id="generateDivisionalButton" onclick="generateDivisionalPrompt()" disabled style="padding:8px 30px;">🚀 生成 Prompt</button>
                 </div>
             </div>
+
+            <p id="divisionalStatus" class="data-explain" role="status">请选择一个分盘。</p>
 
             <div class="step-section" id="divisionalResult" style="display:none;">
                 <div class="step-label">❷ 你的专属分析 Prompt</div>
                 <div class="output-area" style="margin-bottom:12px;">
-                    <textarea id="divisionalPromptOutput" readonly style="width:100%;min-height:300px;background:transparent;border:none;color:#e0dccc;font-size:13px;font-family:'Consolas',monospace;padding:14px 16px;resize:vertical;line-height:1.7;"></textarea>
+                    <textarea id="divisionalPromptOutput" aria-label="分盘 Prompt" readonly style="width:100%;min-height:300px;background:transparent;border:none;color:#e0dccc;font-size:13px;font-family:'Consolas',monospace;padding:14px 16px;resize:vertical;line-height:1.7;"></textarea>
                 </div>
                 <div style="display:flex;gap:10px;justify-content:flex-end;">
-                    <button class="btn btn-primary" onclick="copyDivisionalPrompt()">📋 复制 Prompt</button>
+                    <button class="btn btn-primary" id="copyDivisionalButton" onclick="copyDivisionalPrompt()" disabled>📋 复制 Prompt</button>
                 </div>
             </div>
 
@@ -248,17 +253,18 @@
         <div class="footer">
             <strong>📄 使用流程（按主题）：</strong> ① 选择主题 → ② 选择子场景 → ③ 勾选问题 → ④ 查看方案 → ⑤ 粘贴星盘数据 → ⑥ 生成专属提问话术
             <br>
-            <strong>📊 使用流程（按分盘）：</strong> ① 选择分盘 → ② 复制 Prompt → ③ 粘贴到 AI 平台（需自行准备对应分盘数据）
+            <strong>📊 使用流程（按分盘）：</strong> ① 选择分盘 → ② 粘贴数据（可选）并生成 → ③ 复制到 AI 平台
+            <div class="product-credit">Made by LiU</div>
         </div>
 
     </div>
 
     <!-- ============================================================ -->
     <!-- ===== 模态框：教程 ===== -->
-    <div class="modal-overlay" id="tutorialModal">
+    <div class="modal-overlay" id="tutorialModal" role="dialog" aria-modal="true" aria-labelledby="tutorialModalTitle">
         <div class="modal-box" style="max-width:700px;">
-            <button class="close-btn" onclick="closeModal('tutorialModal')">✕</button>
-            <h3>📘 使用指南</h3>
+            <button class="close-btn" aria-label="关闭弹窗" onclick="closeModal('tutorialModal')">✕</button>
+            <h3 id="tutorialModalTitle">📘 使用指南</h3>
             <div class="sub">六步生成专属提问话术，让 AI 精准回答你的问题</div>
             <div class="tutorial-body">
                 <div class="section">
@@ -296,21 +302,21 @@
     </div>
 
     <!-- ===== 模态框：Prompt 结果 ===== -->
-    <div class="modal-overlay" id="promptResultModal">
+    <div class="modal-overlay" id="promptResultModal" role="dialog" aria-modal="true" aria-labelledby="promptResultModalTitle">
         <div class="modal-box" style="max-width:720px;">
-            <button class="close-btn" onclick="closeModal('promptResultModal')">✕</button>
-            <h3>📝 复制这段话给 AI</h3>
+            <button class="close-btn" aria-label="关闭弹窗" onclick="closeModal('promptResultModal')">✕</button>
+            <h3 id="promptResultModalTitle">📝 复制这段话给 AI</h3>
             <div class="sub" id="resultSub">已根据你的选择生成专属提问话术</div>
 
             <div class="output-area" style="margin-bottom:12px;">
-                <textarea id="resultPrompt" readonly style="min-height:240px;font-size:12px;line-height:1.8;"></textarea>
+                <textarea id="resultPrompt" aria-label="主题 Prompt" readonly style="min-height:240px;font-size:12px;line-height:1.8;"></textarea>
             </div>
 
             <!-- 折叠术语解释 -->
-            <div class="glossary-collapse" onclick="toggleGlossary()">
+            <button type="button" class="glossary-collapse" id="glossaryToggle" aria-controls="glossaryContent" aria-expanded="false" onclick="toggleGlossary()">
                 📖 查看本方案涉及的专业术语
-            </div>
-            <div id="glossaryContent" style="display:none;margin-top:10px;padding:12px 16px;background:#0f1620;border-radius:8px;border:1px solid #26303e;">
+            </button>
+            <div id="glossaryContent" hidden>
                 <div id="glossaryInner"></div>
             </div>
 
@@ -325,10 +331,10 @@
     </div>
 
     <!-- ===== 模态框：Prompt 历史记录 ===== -->
-    <div class="modal-overlay" id="promptHistoryModal">
+    <div class="modal-overlay" id="promptHistoryModal" role="dialog" aria-modal="true" aria-labelledby="promptHistoryModalTitle">
         <div class="modal-box" style="max-width:700px;">
-            <button class="close-btn" onclick="closeModal('promptHistoryModal')">✕</button>
-            <h3>📜 Prompt 历史</h3>
+            <button class="close-btn" aria-label="关闭弹窗" onclick="closeModal('promptHistoryModal')">✕</button>
+            <h3 id="promptHistoryModalTitle">📜 Prompt 历史</h3>
             <div class="sub">点击任意记录可恢复到结果框 · 最多保存50条</div>
             <div id="promptHistoryList"></div>
             <div style="margin-top:12px;display:flex;gap:10px;justify-content:flex-end;">
@@ -339,31 +345,45 @@
     </div>
 
     <!-- ===== Toast ===== -->
-    <div class="toast" id="toast"></div>
+    <div class="toast" id="toast" role="status" aria-atomic="true"></div>
 
     <!-- ===== config 模块 ===== -->
-    <script src="js/config/common.js"></script>
-    <script src="js/config/love.js"></script>
-    <script src="js/config/career.js"></script>
-    <script src="js/config/wealth.js"></script>
-    <script src="js/config/health.js"></script>
-    <script src="js/config/study.js"></script>
-    <script src="js/config/dasha.js"></script>
-    <script src="js/config/index.js"></script>
-    <script src="js/config/divisional.js"></script>
+    <script defer src="js/config/common.js"></script>
+    <script defer src="js/config/love.js"></script>
+    <script defer src="js/config/career.js"></script>
+    <script defer src="js/config/wealth.js"></script>
+    <script defer src="js/config/health.js"></script>
+    <script defer src="js/config/study.js"></script>
+    <script defer src="js/config/dasha.js"></script>
+    <script defer src="js/config/index.js"></script>
+    <script defer src="js/config/divisional.js"></script>
 
     <!-- ===== prompt-blocks 模块 ===== -->
-    <script src="js/prompt-blocks/role.js"></script>
-    <script src="js/prompt-blocks/user-needs.js"></script>
-    <script src="js/prompt-blocks/analysis-framework.js"></script>
-    <script src="js/prompt-blocks/synastry-phase.js"></script>
-    <script src="js/prompt-blocks/output-format.js"></script>
-    <script src="js/prompt-blocks/data-placeholder.js"></script>
-    <script src="js/prompt-blocks/index.js"></script>
+    <script defer src="js/prompt-blocks/role.js"></script>
+    <script defer src="js/prompt-blocks/user-needs.js"></script>
+    <script defer src="js/prompt-blocks/analysis-framework.js"></script>
+    <script defer src="js/prompt-blocks/synastry-phase.js"></script>
+    <script defer src="js/prompt-blocks/output-format.js"></script>
+    <script defer src="js/prompt-blocks/data-placeholder.js"></script>
+    <script defer src="js/prompt-blocks/data-requirements.js"></script>
+    <script defer src="js/prompt-blocks/index.js"></script>
 
     <!-- ===== renderer + app ===== -->
-    <script src="js/renderer.js"></script>
-    <script src="js/app.js"></script>
+    <script defer src="js/renderer.js"></script>
+    <script defer src="js/app.js"></script>
 
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            try {
+                if (typeof initializeApp === 'function' && initializeApp()) {
+                    document.getElementById('appContent').inert = false;
+                    return;
+                }
+            } catch (error) {
+                console.error('JHora initialization failed', error);
+            }
+            document.getElementById('startupError').hidden = false;
+        });
+    </script>
 </body>
 </html>
