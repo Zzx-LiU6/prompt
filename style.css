@@ -621,3 +621,75 @@ body {
     border-radius: 10px;
     display: inline-block;
 }
+
+/* Keep the card layout when using native keyboard controls. */
+.topic-card, .subtopic-card, .divisional-card,
+.data-tags button, .glossary-collapse, .history-item button {
+    font-family: inherit;
+}
+.topic-card span, .subtopic-card span, .divisional-card span:not(.badge) {
+    display: block;
+}
+.glossary-collapse {
+    background: transparent;
+    border: 0;
+    border-bottom: 1px dashed #3d4a5e;
+}
+.glossary-collapse[hidden] {
+    display: none;
+}
+button:focus-visible, .output-area textarea:focus-visible, textarea:focus-visible {
+    outline: 2px solid #f0d68a;
+    outline-offset: 2px;
+}
+.btn:disabled {
+    opacity: .55;
+    cursor: default;
+}
+.input-label {
+    display: block;
+}
+.history-notice {
+    margin-bottom: 6px;
+}
+.product-credit {
+    margin-top: 8px;
+    color: #7a8392;
+    font-size: 11px;
+}
+.startup-error {
+    max-width: 1100px;
+    margin: 0 auto 16px;
+    color: #e6aaa6;
+}
+.history-item {
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+    margin-block: 8px;
+}
+.history-item button {
+    border: 1px solid #3d4a5e;
+    border-radius: 8px;
+    background: #131a24;
+    color: #d0d4dc;
+    cursor: pointer;
+    padding: 8px;
+}
+.history-open {
+    flex: 1;
+    min-width: 0;
+    text-align: left;
+    overflow-wrap: anywhere;
+}
+.history-open span {
+    display: block;
+}
+.history-open .time, .history-summary, .history-empty {
+    color: #a8aeb8;
+    font-size: 12px;
+}
+.history-open .preview {
+    margin-top: 4px;
+    font-size: 13px;
+}

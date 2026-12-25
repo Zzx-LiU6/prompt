@@ -2,7 +2,7 @@
 // index.js — 组合所有 Prompt 模块
 // ================================================================
 
-function renderPromptFromBlocks(topicKey, scenarioKey, selectedQuestionIds) {
+function renderPromptFromBlocks(topicKey, scenarioKey, selectedQuestionIds, userData = '') {
     // 1. 获取场景配置
     const topic = SCENARIO_CONFIG[topicKey];
     if (!topic) return null;
@@ -20,6 +20,8 @@ function renderPromptFromBlocks(topicKey, scenarioKey, selectedQuestionIds) {
 
     // ① 角色设定
     prompt += buildRoleBlock(topicKey, scenarioKey);
+    prompt += buildDataRequirementsBlock(topicKey, scenarioKey);
+    if (scenario.analysisBoundary) prompt += scenario.analysisBoundary + '\n\n';
 
     // ② 合盘全局架构扫描 + 现实检视
     if (topicKey === 'love' && scenarioKey === 'synastry') {
@@ -31,7 +33,7 @@ function renderPromptFromBlocks(topicKey, scenarioKey, selectedQuestionIds) {
         }
         prompt += `【全局扫描与问题分析的连接规则】\n`;
         prompt += `- 你在上面执行的「关系架构扫描」结果，是回答后续所有具体问题的起点。\n`;
-        prompt += `- 每个问题的回答中，必须引用至少一个全局扫描中发现的关键模式（如双向互入、多指标共振、关系类型判定）。\n`;
+        prompt += `- 回答时引用全局扫描中与问题相关且有资料支持的模式（如双向互入、多指标共振、关系类型判定）。资料足够但没有发现时，可说明「未发现明显关联」；资料不足时说明无法判断。\n`;
         prompt += `- 避免孤立地分析单个配置，始终将其放在全局扫描的框架中解读。\n\n`;
     }
 
@@ -53,7 +55,7 @@ function renderPromptFromBlocks(topicKey, scenarioKey, selectedQuestionIds) {
     prompt += buildOutputFormatBlock(topicKey, scenarioKey);
 
     // ⑦ 数据占位符
-    prompt += buildDataPlaceholderBlock(topicKey, scenarioKey);
+    prompt += buildDataPlaceholderBlock(topicKey, scenarioKey, userData);
 
     return prompt;
 }

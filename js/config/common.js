@@ -159,5 +159,12 @@ const CELESTIAL_LIBRARY = {
     '双方大运': { id: 'both_dasha', category: 'synastry', desc: '双方完整大运序列，判断关系激活窗口' },
     '双方完整相位数据': { id: 'both_aspect_data', category: 'synastry', desc: '双方行星之间的所有交叉相位关系，合盘分析的核心数据' },
     '双方宫内星': { id: 'both_house_occupants', category: 'synastry', desc: '双方行星互落对方各宫位的详细数据' },
+    'D9中10宫主': { id: 'd9_tenth_lord', category: 'divisional', desc: 'D9 九分盘中第十宫的宫主星。' },
+    'D9中11宫': { id: 'd9_eleventh_house', category: 'divisional', desc: 'D9 九分盘的第十一宫及其落星。' },
+    '未来MD/AD序列': { id: 'future_md_ad', category: 'time', desc: '未来的大运（MD）及子运（AD）序列与起止时间。' },
+    'D9中1宫主': { id: 'd9_first_lord', category: 'divisional', desc: 'D9 九分盘的上升宫主星。' },
+    'D9中月亮': { id: 'd9_moon', category: 'divisional', desc: '月亮在 D9 九分盘中的位置。' },
+    '月亮Nakshatra': { id: 'moon_nakshatra', category: 'planet', desc: '月亮所在的星宿（Nakshatra）。' },
+    '未来完整MD/AD/PD序列': { id: 'future_md_ad_pd', category: 'time', desc: '未来完整的大运（MD）、子运（AD）及次子运（PD）序列与起止时间。' },
     'Ashtakoot': { id: 'ashtakoot', category: 'synastry', desc: '基于双方月亮 Nakshatra 的八维度合盘匹配评分系统' },
 };
