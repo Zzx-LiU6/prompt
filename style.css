@@ -654,8 +654,9 @@ button:focus-visible, .output-area textarea:focus-visible, textarea:focus-visibl
 }
 .product-credit {
     margin-top: 8px;
-    color: #7a8392;
+    color: #5a6373;
     font-size: 11px;
+    font-weight: 400;
 }
 .product-credit span {
     color: #b8943c;
